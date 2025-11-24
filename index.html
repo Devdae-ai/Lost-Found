@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Lost & Found </title>
+
+  <!-- CLEANER TYPOGRAPHY -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+
+  <!-- NOTES: To split into separate files, save the CSS below into `styles.css` and the JS into `app.js`, then replace the <style> and <script> blocks with links. -->
+  <style>
+    /* --------------------
+       VARIABLES & RESET
+       -------------------- */
+    :root{
+      --bg:#0f0f10;
+      --card:#151617;
+      --muted:#bfbfbf;
+      --glass: rgba(255,255,255,0.04);
+      --accent:#ffffff;
+      --radius:14px;
+      --gap:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,"Helvetica Neue",Arial;
+      background:linear-gradient(180deg,var(--bg) 0%, #070707 100%);
+      color:var(--accent);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      overflow-x:hidden;
+    }
+
+    /* --------------------
+       PARALLAX HERO
+       -------------------- */
+    .hero{
+      height:56vh;
+      position:relative;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      overflow:hidden;
+    }
+    .hero__bg{
+      position:absolute;inset:0;background-image:url('https://images.unsplash.com/photo-1508780709619-79562169bc64?auto=format&fit=crop&w=1600&q=60');
+      background-size:cover;background-position:center;
+      transform:translateZ(0);
+      will-change:transform; /* for smoother parallax */
+      filter:grayscale(30%) contrast(85%);
+    }
+    .hero__overlay{
+      position:relative;z-index:2;padding:36px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      border-radius:var(--radius);
+      box-shadow:0 6px 30px rgba(0,0,0,0.6);
+      border:1px solid rgba(255,255,255,0.04);
+      max-width:1000px;width:88%;
+    }
+
+    .title{font-weight:600;font-size:clamp(1.6rem,3vw,2.4rem);letter-spacing:-0.02em;margin-bottom:8px}
+    .subtitle{font-weight:300;color:var(--muted);font-size:0.95rem}
+
+    /* --------------------
+       LAYOUT
+       -------------------- */
+    main{padding:36px 6vw 80px}
+    .grid{display:grid;grid-template-columns:1fr 420px;gap:var(--gap);align-items:start}
+
+    @media (max-width:920px){
+      .grid{grid-template-columns:1fr;}
+      .hero{height:46vh}
+    }
+
+    /* --------------------
+       FORM / LIST CARDS
+       -------------------- */
+    .card{
+      background:linear-gradient(180deg,var(--card), rgba(21,22,23,0.95));
+      padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);
+      box-shadow:0 6px 20px rgba(0,0,0,0.5)
+    }
+
+    label{display:block;font-size:0.78rem;color:var(--muted);margin-bottom:8px}
+    .field{display:block;margin-bottom:14px}
+    input[type=text],textarea,select{
+      width:100%;padding:12px 14px;border-radius:10px;border:none;background:#111;background-clip:padding-box;color:var(--accent);font-size:0.95rem;
+      outline:none;box-shadow:inset 0 1px 0 rgba(255,255,255,0.02)
+    }
+    textarea{min-height:96px;resize:vertical}
+
+    .row{display:flex;gap:12px}
+    .btn{
+      display:inline-flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600;
+      background:var(--accent);color:#000;transition:transform .16s ease,box-shadow .16s ease
+    }
+    .btn:active{transform:translateY(1px)}
+    .btn--ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--accent)}
+
+    /* --------------------
+       LIST / ITEM
+       -------------------- */
+    .list{display:flex;flex-direction:column;gap:12px}
+    .item{padding:14px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.02), rgba(255,255,255,0.01));display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border:1px solid rgba(255,255,255,0.03);opacity:0;transform:translateY(6px) scale(.995)}
+    .item.show{opacity:1;transform:none;transition:all .32s cubic-bezier(.2,.9,.2,1)}
+    .item__icon{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(255,255,255,0.02)}
+    .item h4{margin:0;font-size:1rem}
+    .muted{font-size:0.85rem;color:var(--muted)}
+    .tag{font-size:0.78rem;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.02)}
+
+    .meta{display:flex;flex-direction:column;gap:4px}
+
+    /* --------------------
+       SMALL UI TOUCHES
+       -------------------- */
+    .controls{display:flex;gap:10px;align-items:center}
+    .search{
+      padding:10px 12px;border-radius:10px;background:#0b0b0b;border:1px solid rgba(255,255,255,0.03);color:var(--muted);outline:none
+    }
+    footer{margin-top:32px;text-align:center;color:var(--muted);font-size:0.85rem}
+
+    /* subtle focus */
+    input:focus,textarea:focus,select:focus{box-shadow:0 4px 16px rgba(0,0,0,0.6) inset,0 8px 24px rgba(255,255,255,0.02)}
+    /* MOBILE */
+  @media (max-width: 480px) {
+    body {
+      font-size: 14px;
+    }
+
+    .parallax {
+      height: 35vh;
+      background-attachment: scroll;
+    }
+
+    .parallax h1 {
+      font-size: 1.6rem;
+      padding: 12px 20px;
+      width: 90%;
+    }
+
+    section {
+      padding: 30px 6%;
+    }
+
+    .form-container, .list-container {
+      padding: 15px;
+      border-radius: 8px;
+    }
+
+    input, select, textarea {
+      padding: 10px;
+      font-size: 0.85rem;
+    }
+
+    button {
+      padding: 10px;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+
+    .item {
+      padding: 15px;
+      border-radius: 6px;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+    }
+  }
+
+  /* MOBILE */
+  @media (max-width: 768px) {
+    .parallax h1 { font-size: 2rem; padding: 15px 25px; }
+    section { padding: 40px 8%; }
+    .form-container, .list-container { padding: 20px; }
+    input, select, textarea { font-size: 0.9rem; }
+    button { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="hero" role="banner">
+    <div class="hero__bg" data-speed="0.4" aria-hidden="true"></div>
+
+    <div class="hero__overlay">
+      <div class="title">Lost &amp; Found — Reporting System</div>
+      <div class="subtitle">Quickly report lost or found items.</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid">
+
+      <!-- left: reports list -->
+      <section>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <h3 style="margin:0;font-weight:600">Current Reports</h3>
+          <div class="controls">
+            <input id="search" class="search" placeholder="Search title or location" />
+            <button id="clearBtn" class="btn btn--ghost" title="Clear all">Clear</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div id="list" class="list" aria-live="polite"></div>
+          <footer id="count">No reports yet</footer>
+        </div>
+      </section>
+
+      <!-- right: report form -->
+      <aside>
+        <div class="card">
+          <form id="reportForm" autocomplete="off">
+            <div class="field">
+              <label for="type">Type</label>
+              <select id="type">
+                <option value="Lost">Lost</option>
+                <option value="Found">Found</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="title">Item Title</label>
+              <input id="title" type="text" placeholder="e.g. Black Wallet" required />
+            </div>
+
+            <div class="field">
+              <label for="description">Short description</label>
+              <textarea id="description" placeholder="Describe distinguishing features..." required></textarea>
+            </div>
+
+            <div class="row" style="margin-bottom:14px">
+              <div style="flex:1" class="field">
+                <label for="location">Location</label>
+                <input id="location" type="text" placeholder="e.g. Main Library" required />
+              </div>
+              <div style="width:120px" class="field">
+                <label for="when">When</label>
+                <input id="when" type="text" placeholder="e.g. Oct 21" />
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;justify-content:flex-end">
+              <button type="submit" class="btn">Submit</button>
+              <button type="button" id="demoBtn" class="btn btn--ghost">Demo</button>
+            </div>
+          </form>
+
+          <p style="margin-top:12px;color:var(--muted);font-size:0.85rem">Tip: data is saved to your browser (localStorage) </p>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- --------------------
+       ICONS (inline SVG) - easy to extract for separate file
+       -------------------- -->
+  <svg style="display:none">
+    <symbol id="icon-lost" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 3.87 3.13 7 7 7s7-3.13 7-7a7 7 0 0 0-7-7zm0 18c-3.87 0-7-1.79-7-4v1a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1c0 2.21-3.13 4-7 4z"/></symbol>
+    <symbol id="icon-found" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l3 6 6 .5-4.5 3.9L18 22l-6-3.8L6 22l1.5-9.6L3 8.5 9 8 12 2z"/></symbol>
+    <symbol id="icon-pin" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 4.418 7 13 7 13s7-8.582 7-13a7 7 0 0 0-7-7z"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24"><path fill="currentColor" d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
+  </svg>
+
+  <!-- JS: contains parallax, mock DB (localStorage), animations, demo data, icons rendering -->
+  <script>
+    // --------------------
+    // Helper: mock DB using localStorage
+    // --------------------
+    const KEY = 'lf_reports_v1';
+    const form = document.getElementById('reportForm');
+    const listEl = document.getElementById('list');
+    const countEl = document.getElementById('count');
+    const search = document.getElementById('search');
+    const clearBtn = document.getElementById('clearBtn');
+    const demoBtn = document.getElementById('demoBtn');
+
+    function loadReports(){
+      try{
+        const raw = localStorage.getItem(KEY);
+        return raw ? JSON.parse(raw) : [];
+      }catch(e){return []}
+    }
+    function saveReports(arr){ localStorage.setItem(KEY, JSON.stringify(arr)); }
+
+    // initial state
+    let reports = loadReports();
+
+    // --------------------
+    // Render helpers
+    // --------------------
+    function el(tag,attrs={},html=''){const e=document.createElement(tag);for(const k in attrs) e.setAttribute(k,attrs[k]); e.innerHTML=html; return e}
+
+    function icon(name){
+      return `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-${name}"/></svg>`
+    }
+
+    function renderList(filter=''){
+      listEl.innerHTML='';
+      const filtered = reports.filter(r=>{
+        const q = filter.trim().toLowerCase();
+        if(!q) return true;
+        return (r.title + ' ' + r.location + ' ' + r.description).toLowerCase().includes(q);
+      });
+
+      if(filtered.length===0){
+        countEl.textContent = 'No reports yet';
+        return;
+      }
+      countEl.textContent = `${filtered.length} report${filtered.length>1?'s':''}`;
+
+      filtered.forEach((r,i)=>{
+        const item = document.createElement('div');
+        item.className = 'item';
+        item.innerHTML = `
+          <div class="item__icon">${icon(r.type==='Lost'?'lost':'found')}</div>
+          <div class="meta">
+            <h4>${escapeHtml(r.title)}</h4>
+            <div class="muted">${escapeHtml(r.description)}</div>
+            <div style="margin-top:6px;font-size:0.86rem;color:var(--muted)"><strong>Location:</strong> ${escapeHtml(r.location)} ${r.when? '· '+escapeHtml(r.when):''}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+            <div class="tag">${escapeHtml(r.type)}</div>
+            <button class="btn btn--ghost" data-index="${i}" title="Remove">${icon('trash')}</button>
+          </div>
+        `;
+        listEl.appendChild(item);
+        // animate in
+        requestAnimationFrame(()=> setTimeout(()=> item.classList.add('show'), 50*i));
+      });
+    }
+
+    // simple escape
+    function escapeHtml(s){return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
+
+    // --------------------
+    // Events
+    // --------------------
+    form.addEventListener('submit', e=>{
+      e.preventDefault();
+      const type = document.getElementById('type').value;
+      const title = document.getElementById('title').value.trim();
+      const description = document.getElementById('description').value.trim();
+      const location = document.getElementById('location').value.trim();
+      const when = document.getElementById('when').value.trim();
+      if(!title || !description || !location) return;
+      const report = {type,title,description,location,when,created:Date.now()};
+      reports.unshift(report);
+      saveReports(reports);
+      renderList(search.value);
+      form.reset();
+      document.getElementById('title').focus();
+    });
+
+    // delegate delete
+    listEl.addEventListener('click', e=>{
+      const btn = e.target.closest('button');
+      if(!btn) return;
+      const idx = Number(btn.getAttribute('data-index'));
+      if(Number.isFinite(idx)){
+        reports.splice(idx,1);
+        saveReports(reports);
+        renderList(search.value);
+      }
+    });
+
+    // clear all
+    clearBtn.addEventListener('click', ()=>{
+      if(!confirm('Clear all reports? This will remove them from your browser.')) return;
+      reports = [];
+      saveReports(reports);
+      renderList();
+    });
+
+    // search
+    search.addEventListener('input', ()=> renderList(search.value));
+
+    // demo data
+    demoBtn.addEventListener('click', ()=>{
+      reports = [
+        {type:'Found',title:'Silver Key with Blue Tag',description:'Small key, blue fabric tag with initials',location:'Academic Quad',when:'Nov 18',created:Date.now()},
+        {type:'Lost',title:'Black Leather Wallet',description:'Has student ID and metrocard',location:'Main Library',when:'Nov 22',created:Date.now()-1000*60*60*24},
+        {type:'Found',title:'Wireless Earbud (Left)',description:'Single earbud with silicone tip',location:'Cafeteria',when:'Nov 20',created:Date.now()-1000*60*60*48}
+      ].concat(reports);
+      saveReports(reports);
+      renderList();
+    });
+
+    // keyboard accessibility: Enter on search clears when empty
+    search.addEventListener('keydown',(e)=>{
+      if(e.key==='Escape') search.value='';
+      if(e.key==='Enter') e.preventDefault();
+      renderList(search.value);
+    });
+
+    // initial render
+    renderList();
+
+    // --------------------
+    // Small parallax using pointer/scroll
+    // --------------------
+    const heroBg = document.querySelector('.hero__bg');
+    window.addEventListener('scroll', ()=>{
+      const y = window.scrollY;
+      heroBg.style.transform = `translateY(${y * 0.2}px) scale(1.02)`;
+    }, {passive:true});
+
+    // optional: light touch tilt when moving pointer on hero
+    document.querySelector('.hero').addEventListener('mousemove', e=>{
+      const rect = e.currentTarget.getBoundingClientRect();
+      const cx = rect.left + rect.width/2; const cy = rect.top + rect.height/2;
+      const dx = (e.clientX - cx)/rect.width; const dy = (e.clientY - cy)/rect.height;
+      heroBg.style.transform += ` translateX(${dx*6}px) translateY(${dy*6}px)`;
+    });
+
+    // --------------------
+    // Accessibility: simple focus outline if keyboard used
+    // --------------------
+    (function(){
+      let usingKeyboard=false;
+      window.addEventListener('keydown', (e)=>{ if(e.key==='Tab') { usingKeyboard=true; document.body.classList.add('using-keyboard'); } });
+      window.addEventListener('mousedown', ()=>{ if(usingKeyboard){ usingKeyboard=false; document.body.classList.remove('using-keyboard'); } });
+    })();
+
+  </script>
+</body>
+</html>
